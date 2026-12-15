@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f5f6f2">
+  <meta name="description" content="A calmer way to plan, start, and finish your tasks.">
+  <title>Daymark · Make room for what matters</title>
+  <link rel="icon" href="/assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+  <section id="auth-screen" class="auth-screen" hidden>
+    <div class="auth-visual">
+      <a class="brand brand-light" href="#" aria-label="Daymark home"><span class="brand-mark">d</span><span>daymark</span></a>
+      <div class="auth-art" aria-hidden="true">
+        <div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div>
+        <div class="art-sun"></div>
+        <div class="art-card"><span class="art-check">✓</span><span>Small steps,<br>real momentum.</span><i>✦</i></div>
+        <div class="art-caption">MAKE SPACE FOR YOUR BEST WORK</div>
+      </div>
+      <p class="auth-quote">“The secret of getting ahead is getting started.”</p>
+      <span class="auth-quote-by">MARK TWAIN</span>
+    </div>
+    <div class="auth-panel">
+      <div class="auth-box">
+        <p class="eyebrow">YOUR DAY, WITH INTENTION</p>
+        <h1 id="auth-heading">Welcome back.</h1>
+        <p id="auth-subtitle" class="muted">Sign in to pick up where you left off.</p>
+        <div id="auth-error" class="inline-error" role="alert" hidden></div>
+        <form id="auth-form" class="auth-form">
+          <label class="field-label" for="auth-email">Email address</label>
+          <input id="auth-email" class="input" type="email" autocomplete="email" placeholder="you@example.com" required>
+          <div class="password-label-row"><label class="field-label" for="auth-password">Password</label><button id="forgot-password" class="text-button" type="button">Forgot password?</button></div>
+          <input id="auth-password" class="input" type="password" autocomplete="current-password" placeholder="At least 8 characters" required minlength="8">
+          <button id="auth-submit" class="button button-primary button-wide" type="submit">Sign in <span>→</span></button>
+        </form>
+        <div class="auth-divider"><span></span>or continue with<span></span></div>
+        <button id="google-signin" class="button button-google button-wide" type="button"><span class="google-g">G</span> Continue with Google</button>
+        <p class="auth-switch"><span id="auth-switch-copy">New to Daymark?</span> <button id="auth-switch" class="text-button" type="button">Create an account</button></p>
+        <button id="demo-enter" class="demo-link" type="button">Explore the interactive demo <span>↗</span></button>
+        <p class="auth-legal">By continuing, you agree to use this app thoughtfully. Your tasks are private to your account.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="verify-screen" class="verify-screen" hidden>
+    <div class="verify-card"><span class="verify-icon">✉</span><p class="eyebrow">ONE QUICK STEP</p><h1>Check your inbox.</h1><p class="muted">We sent a verification link to <strong id="verify-email"></strong>. Verify your email to open your workspace.</p><div id="verify-error" class="inline-error" role="alert" hidden></div><button id="verify-refresh" class="button button-primary button-wide" type="button">I've verified my email</button><button id="verify-resend" class="button button-subtle button-wide" type="button">Resend verification email</button><button id="verify-signout" class="text-button signout-link" type="button">Sign out</button></div>
+  </section>
+
+  <div id="app-shell" class="app-shell" hidden>
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#tasks" aria-label="Daymark home"><span class="brand-mark">d</span><span>daymark</span></a>
+      <div class="workspace-label">WORKSPACE <button id="workspace-menu" class="icon-button tiny" aria-label="Workspace options">···</button></div>
+      <nav class="primary-nav" aria-label="Main navigation">
+        <button class="nav-link active" data-view="tasks"><span class="nav-icon">▦</span><span>My tasks</span><span class="nav-count" id="nav-open-count">0</span></button>
+        <button class="nav-link" data-view="analytics"><span class="nav-icon">◴</span><span>Analytics</span></button>
+        <button class="nav-link" data-view="profile"><span class="nav-icon">◉</span><span>Profile</span></button>
+      </nav>
+      <div class="sidebar-section-head"><span>YOUR LISTS</span><button id="add-list" class="icon-button tiny add-list-button" aria-label="Create a list">+</button></div>
+      <div id="list-nav" class="list-nav"></div>
+      <button id="new-list-inline" class="new-list-link"><span>＋</span> Add a list</button>
+      <div class="sidebar-bottom">
+        <div class="quote-card"><span class="quote-spark">✦</span><p>Progress is built one thoughtful moment at a time.</p><span class="quote-small">A LITTLE REMINDER</span></div>
+        <button class="account-chip" id="account-chip"><span class="avatar" id="sidebar-avatar">C</span><span class="account-copy"><strong id="sidebar-name">Your space</strong><small id="sidebar-email">Demo workspace</small></span><span class="account-menu-dots">···</span></button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <button id="mobile-menu" class="icon-button mobile-menu" aria-label="Open navigation">☰</button>
+        <div class="breadcrumbs"><span>Workspace</span><span class="crumb-slash">/</span><strong id="breadcrumb-view">My tasks</strong></div>
+        <div class="topbar-actions"><span class="today-date" id="today-date"></span><button class="icon-button top-avatar" id="top-profile" aria-label="Open profile">C</button></div>
+      </header>
+      <div id="demo-banner" class="demo-banner" hidden><span class="demo-dot"></span><span><strong>Interactive demo</strong> · Changes are saved in this browser only.</span><button id="demo-exit" class="text-button">Exit demo</button></div>
+      <div id="view-container" class="view-container"></div>
+    </main>
+    <nav class="mobile-nav" aria-label="Mobile navigation">
+      <button class="mobile-nav-link active" data-view="tasks"><span>▦</span>Tasks</button>
+      <button class="mobile-nav-link" data-view="analytics"><span>◴</span>Insights</button>
+      <button class="mobile-nav-link" data-view="profile"><span>◉</span>Profile</button>
+    </nav>
+  </div>
+
+  <dialog id="task-dialog" class="modal-dialog">
+    <form id="task-form" method="dialog" class="modal-card">
+      <div class="modal-header"><div><p class="eyebrow">MAKE IT HAPPEN</p><h2 id="task-dialog-title">Create a task</h2></div><button class="icon-button modal-close" type="button" data-close-dialog aria-label="Close">×</button></div>
+      <div id="task-form-error" class="inline-error" role="alert" hidden></div>
+      <label class="field-label" for="task-title">What needs your attention?</label><input id="task-title" class="input input-large" maxlength="140" placeholder="e.g. Prepare the project proposal" required>
+      <label class="field-label" for="task-list">Add to list</label><select id="task-list" class="input" required></select>
+      <label class="schedule-toggle" for="schedule-enabled"><span class="schedule-toggle-copy"><strong>Add a time window</strong><small>Optional, for tasks you want to plan or focus on</small></span><span class="toggle-switch"><input id="schedule-enabled" type="checkbox"><span class="toggle-track"></span></span></label>
+      <div id="schedule-fields" class="schedule-fields" hidden>
+        <div class="form-grid"><div><label class="field-label" for="task-start">Starts</label><input id="task-start" class="input" type="datetime-local"></div><div><label class="field-label" for="task-end">Ends</label><input id="task-end" class="input" type="datetime-local"></div></div>
+        <p class="form-hint">Times use your device's local timezone.</p>
+      </div>
+      <div class="modal-actions"><button class="button button-subtle" type="button" data-close-dialog>Cancel</button><button id="task-save" class="button button-primary" type="submit">Save task <span>→</span></button></div>
+    </form>
+  </dialog>
+  <dialog id="list-dialog" class="modal-dialog">
+    <form id="list-form" method="dialog" class="modal-card modal-small"><div class="modal-header"><div><p class="eyebrow">ORGANIZE YOUR DAY</p><h2 id="list-dialog-title">Create a list</h2></div><button class="icon-button modal-close" type="button" data-close-dialog aria-label="Close">×</button></div><label class="field-label" for="list-name">List name</label><input id="list-name" class="input" maxlength="48" placeholder="e.g. Personal" required><div class="modal-actions"><button class="button button-subtle" type="button" data-close-dialog>Cancel</button><button id="list-save" class="button button-primary" type="submit">Create list</button></div></form>
+  </dialog>
+  <dialog id="actions-dialog" class="modal-dialog"><div class="modal-card modal-small"><div class="modal-header"><div><p class="eyebrow">KEEP THINGS TIDY</p><h2 id="actions-title">Options</h2></div><button class="icon-button modal-close" type="button" data-close-dialog aria-label="Close">×</button></div><div id="action-options" class="action-options"></div></div></dialog>
+  <dialog id="confirm-dialog" class="modal-dialog">
+    <div class="modal-card modal-small"><span class="confirm-icon">!</span><p class="eyebrow">A QUICK CHECK</p><h2 id="confirm-title">Complete without starting?</h2><p id="confirm-copy" class="muted">You haven't started this task. Complete it anyway?</p><div class="modal-actions"><button id="confirm-cancel" class="button button-subtle" type="button">Cancel</button><button id="confirm-yes" class="button button-danger" type="button">Continue</button></div></div>
+  </dialog>
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

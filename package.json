@@ -1,0 +1,12 @@
+{
+  "name": "daymark-todo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Daymark: thoughtful scheduled tasks, persistent focus sessions, and notes.",
+  "scripts": {
+    "test": "node --test tests/js/*.test.js",
+    "test:python": "python3 -m pytest -q tests/python",
+    "serve:static": "python -m http.server 8080 --directory public"
+  }
+}
