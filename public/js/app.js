@@ -5,6 +5,7 @@ import { GROUPS, classifyTask, countGroups, formatDate, formatRange, formatRemai
 import { summarize } from "./features/analytics.js";
 import { groupTasks } from "./features/task-groups.js";
 import { queueNoteSave } from "./features/notes.js";
+import { normalizeThemePreference, resolveTheme } from "./features/theme.js";
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -22,6 +23,23 @@ const groupLabels = { upcoming: "Upcoming", due: "Due", anytime: "Anytime", miss
 const groupDescriptions = { upcoming: "A little preparation goes a long way.", due: "The right moment to begin is now.", anytime: "No schedule needed. Pick one up whenever it suits you.", missed: "No judgment. Decide what deserves another try.", completed: "A record of the things you made happen." };
 const listColors = ["#c4e87a", "#f6af7a", "#94b9e5", "#db9cc4", "#b8a2e3"];
 const MAX_LISTS = 25;
+const THEME_STORAGE_KEY = "daymark-theme";
+let themePreference = "system";
+try { themePreference = normalizeThemePreference(localStorage.getItem(THEME_STORAGE_KEY)); } catch {}
+const systemThemeQuery = window.matchMedia?.("(prefers-color-scheme: dark)");
+function applyTheme() {
+  const theme = resolveTheme(themePreference, Boolean(systemThemeQuery?.matches));
+  document.documentElement.dataset.theme = theme;
+  const themeColor = document.querySelector('meta[name="theme-color"]');
+  if (themeColor) themeColor.content = theme === "dark" ? "#111914" : "#f5f6f2";
+}
+function setThemePreference(preference) {
+  themePreference = normalizeThemePreference(preference);
+  try { localStorage.setItem(THEME_STORAGE_KEY, themePreference); } catch {}
+  applyTheme();
+}
+applyTheme();
+systemThemeQuery?.addEventListener?.("change", () => { if (themePreference === "system") applyTheme(); });
 
 function showOnly(screen) {
   refs.auth.hidden = screen !== "auth";
@@ -209,7 +227,7 @@ function renderProfile() {
   const provider = state.mode === "demo" ? "Interactive demo" : (state.user?.providerData?.map(item => item.providerId).filter(id => id !== "firebase").join(", ") || "Email and password").replace("google.com", "Google");
   const email = state.user?.email || "Not available";
   const verified = Boolean(state.user?.emailVerified);
-  refs.view.innerHTML = `<div class="page-heading"><div><p class="eyebrow">YOUR CORNER OF DAYMARK</p><h1>Profile & preferences.</h1><p class="page-subtitle">A few details about the person behind the plans.</p></div></div><div class="profile-layout"><section class="profile-card"><div class="profile-identity"><div class="profile-avatar">${safeText(initials())}</div><div><h2>${safeText(state.user?.displayName || email.split("@")[0])}</h2><p>${safeText(email)}</p></div></div><div class="profile-details"><div><span class="detail-label">Sign-in method</span><span class="detail-value">${safeText(provider)}</span></div><div><span class="detail-label">Email status</span><span class="verified-badge">${verified ? "✓ Verified" : "! Not verified"}</span></div><div><span class="detail-label">Timezone</span><span class="detail-value">${safeText(Intl.DateTimeFormat().resolvedOptions().timeZone || "Local time")}</span></div><div><span class="detail-label">Workspace</span><span class="detail-value">${state.mode === "demo" ? "Demo · this browser" : "Private to your account"}</span></div></div><div class="profile-actions">${state.mode === "live" && provider.toLowerCase().includes("password") ? '<button id="profile-reset-password" class="button button-subtle">Send password reset</button>' : ""}<button id="profile-signout" class="button button-subtle">${state.mode === "demo" ? "Exit demo" : "Sign out"}</button></div></section><aside class="profile-aside"><p class="eyebrow" style="color:#a5bd9d">YOUR NOTES STAY YOURS</p><h3>A private place to think.</h3><p>Task notes are available after you start a task. They’re saved with that task and scoped to your account.</p><button class="button" data-view="tasks">Back to my tasks <span>→</span></button></aside></div>`;
+  refs.view.innerHTML = `<div class="page-heading"><div><p class="eyebrow">YOUR CORNER OF DAYMARK</p><h1>Profile & preferences.</h1><p class="page-subtitle">A few details about the person behind the plans.</p></div></div><div class="profile-layout"><section class="profile-card"><div class="profile-identity"><div class="profile-avatar">${safeText(initials())}</div><div><h2>${safeText(state.user?.displayName || email.split("@")[0])}</h2><p>${safeText(email)}</p></div></div><div class="profile-details"><div><span class="detail-label">Sign-in method</span><span class="detail-value">${safeText(provider)}</span></div><div><span class="detail-label">Email status</span><span class="verified-badge">${verified ? "✓ Verified" : "! Not verified"}</span></div><div><span class="detail-label">Timezone</span><span class="detail-value">${safeText(Intl.DateTimeFormat().resolvedOptions().timeZone || "Local time")}</span></div><div><span class="detail-label">Workspace</span><span class="detail-value">${state.mode === "demo" ? "Demo · this browser" : "Private to your account"}</span></div></div><section class="preference-row"><div><strong>Appearance</strong><p>Choose Light, Dark, or follow your device setting.</p></div><label class="visually-hidden" for="theme-preference">Appearance</label><select id="theme-preference" class="input theme-select"><option value="system" ${themePreference === "system" ? "selected" : ""}>System</option><option value="light" ${themePreference === "light" ? "selected" : ""}>Light mode</option><option value="dark" ${themePreference === "dark" ? "selected" : ""}>Dark mode</option></select></section><div class="profile-actions">${state.mode === "live" && provider.toLowerCase().includes("password") ? '<button id="profile-reset-password" class="button button-subtle">Send password reset</button>' : ""}<button id="profile-signout" class="button button-subtle">${state.mode === "demo" ? "Exit demo" : "Sign out"}</button></div></section><aside class="profile-aside"><p class="eyebrow" style="color:#a5bd9d">YOUR NOTES STAY YOURS</p><h3>A private place to think.</h3><p>Task notes are available after you start a task. They’re saved with that task and scoped to your account.</p><button class="button" data-view="tasks">Back to my tasks <span>→</span></button></aside></div>`;
 }
 function openTaskDialog(task = null) {
   if (!state.lists.length) { openListDialog(); toast("Create a list first", "error", "Every task belongs to a list."); return; }
@@ -389,6 +407,8 @@ function onMainClick(event) {
   if (list) { state.listId = list.dataset.list; state.group = "all"; render(); return; }
 }
 function onMainChange(event) {
+  const themeSelect = event.target.closest("#theme-preference");
+  if (themeSelect) { setThemePreference(themeSelect.value); return; }
   const checkbox = event.target.closest("[data-complete]");
   if (checkbox) {
     const task = state.tasks.find(item => item.id === checkbox.dataset.complete);
