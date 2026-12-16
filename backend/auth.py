@@ -23,7 +23,7 @@ def require_user(handler):
         except Exception as error:
             status = admin_status()
             if not status["ready"]:
-                # The server credential is the real problem, not the visitor's session.
+                # The server side logging for debugging.
                 LOGGER.error("Workspace API is not connected to Firebase: %s", status["reason"])
                 return jsonify({
                     "error": "The workspace server is not connected to Firebase yet.",
