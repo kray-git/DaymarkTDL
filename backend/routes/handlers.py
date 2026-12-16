@@ -3,10 +3,11 @@ import os
 from flask import Blueprint, g, jsonify, request
 from google.cloud.firestore_v1 import SERVER_TIMESTAMP
 from ..auth import require_user
-from ..firebase_admin import get_db
+from ..firebase_admin import admin_status, get_db
 from ..services.tasks_service import classify_task, parse_datetime, serialize_task, validate_task_payload
 
 api = Blueprint("api", __name__)
+# Declaring tasks and lists limits
 MAX_TASKS = 500
 MAX_LISTS = 25
 
@@ -36,7 +37,7 @@ def timestamp_from(data, field):
 
 @api.get("/health")
 def health():
-    return jsonify({"ok": True, "service": "daymark-api"})
+    return jsonify({"ok": True, "service": "daymark-api", "firebaseAdmin": admin_status()})
 
 
 @api.get("/public-config")
