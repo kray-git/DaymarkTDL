@@ -7,7 +7,6 @@ from ..firebase_admin import admin_status, get_db
 from ..services.tasks_service import classify_task, parse_datetime, serialize_task, validate_task_payload
 
 api = Blueprint("api", __name__)
-# Declaring tasks and lists limits
 MAX_TASKS = 500
 MAX_LISTS = 25
 
