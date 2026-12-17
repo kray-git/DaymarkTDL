@@ -34,6 +34,13 @@ def classify_task(task, now=None):
     return "missed"
 
 
+def normalize_list_id(value):
+    """A task may sit outside every list; empty values mean "no list"."""
+    if not isinstance(value, str):
+        return None
+    return value.strip() or None
+
+
 def validate_task_payload(data, partial=False):
     if not isinstance(data, dict):
         return "Send a JSON object."
@@ -41,16 +48,17 @@ def validate_task_payload(data, partial=False):
     unexpected = set(data) - allowed
     if unexpected:
         return "Task contains fields that cannot be changed here."
-    required = {"title", "listId"}
-    if not partial and not required.issubset(data):
-        return "Title and list are required."
+    if not partial and "title" not in data:
+        return "A task needs a title."
     schedule_fields = {"scheduledStart", "scheduledEnd"}
     if not partial and len(schedule_fields.intersection(data)) == 1:
         return "Provide both start and end times, or leave the schedule empty."
     if "title" in data and (not isinstance(data["title"], str) or not data["title"].strip() or len(data["title"].strip()) > 140):
         return "Task title must be between 1 and 140 characters."
-    if "listId" in data and (not isinstance(data["listId"], str) or not data["listId"].strip()):
-        return "Choose a valid list."
+    if "listId" in data:
+        raw_list = data["listId"]
+        if raw_list not in (None, "") and (not isinstance(raw_list, str) or not raw_list.strip() or len(raw_list.strip()) > 64):
+            return "Choose a valid list."
     start = parse_datetime(data.get("scheduledStart")) if "scheduledStart" in data and data.get("scheduledStart") is not None else None
     end = parse_datetime(data.get("scheduledEnd")) if "scheduledEnd" in data and data.get("scheduledEnd") is not None else None
     if "scheduledStart" in data and data.get("scheduledStart") is not None and not start:
@@ -80,6 +88,7 @@ def serialize_value(value):
 def serialize_task(task_id, data):
     clean = {key: serialize_value(value) for key, value in data.items()}
     clean["id"] = task_id
+    clean.setdefault("listId", None)
     clean.setdefault("scheduledStart", None)
     clean.setdefault("scheduledEnd", None)
     clean.setdefault("noteText", "")
