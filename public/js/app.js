@@ -143,8 +143,12 @@ function navigate(view) {
   render();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
-function listName(id) { return state.lists.find(list => list.id === id)?.name || "Unsorted"; }
-function filteredTasks() { return state.tasks.filter(task => state.listId === "all" || task.listId === state.listId); }
+function listName(id) { return (id && state.lists.find(list => list.id === id)?.name) || "No list"; }
+function filteredTasks() {
+  if (state.listId === "all") return state.tasks;
+  if (state.listId === "none") return state.tasks.filter(task => !task.listId);
+  return state.tasks.filter(task => task.listId === state.listId);
+}
 function renderSidebar() {
   const counts = countGroups(state.tasks);
   $("#nav-open-count").textContent = String(counts.upcoming + counts.due + counts.anytime + counts.missed);
@@ -194,7 +198,16 @@ function taskCard(task) {
     ? `<span>${safeText(formatDate(task.scheduledStart, { weekday: "short", month: "short", day: "numeric" }))}</span><span class="meta-sep"></span><span>${safeText(timeText)}</span><span class="meta-sep"></span>`
     : '<span class="task-list-tag">Anytime</span>';
   const statusText = completed ? "Done" : group === "missed" ? "Overdue" : group === "upcoming" ? `In ${Math.max(1, Math.ceil((new Date(task.scheduledStart) - Date.now()) / 60000))}m` : group === "anytime" ? (started ? "In progress" : "Anytime") : started ? "In progress" : "Ready";
-  return `<article class="task-card ${completed ? "is-completed" : ""}" data-task-card="${safeText(task.id)}"><input class="task-check" type="checkbox" ${completed ? "checked" : ""} data-complete="${safeText(task.id)}" aria-label="${completed ? "Reopen" : "Complete"} ${safeText(task.title)}"><div class="task-copy"><span class="task-title">${safeText(task.title)}</span><div class="task-meta">${scheduleMeta}<span class="task-list-tag">${safeText(listName(task.listId))}</span>${task.completionMode === "forced" ? '<span class="task-list-tag">Force completed</span>' : ""}</div>${noteArea}</div><div class="task-actions"><span class="task-time">${statusText}</span>${startButton}<button class="icon-button task-more" data-task-menu="${safeText(task.id)}" aria-label="Task options for ${safeText(task.title)}">···</button></div></article>`;
+  return `<article class="task-card ${completed ? "is-completed" : ""}" data-task-card="${safeText(task.id)}"><input class="task-check" type="checkbox" ${completed ? "checked" : ""} data-complete="${safeText(task.id)}" aria-label="${completed ? "Reopen" : "Complete"} ${safeText(task.title)}"><div class="task-copy"><span class="task-title">${safeText(task.title)}</span><div class="task-meta">${scheduleMeta}${task.listId ? `<span class="task-list-tag">${safeText(listName(task.listId))}</span>` : ""}${task.completionMode === "forced" ? '<span class="task-list-tag">Force completed</span>' : ""}</div>${noteArea}</div><div class="task-actions"><span class="task-time">${statusText}</span>${startButton}<button class="icon-button task-more" data-task-menu="${safeText(task.id)}" aria-label="Task options for ${safeText(task.title)}">···</button></div></article>`;
+}
+function emptyTaskState() {
+  const hasLists = state.lists.length > 0;
+  const heading = state.listId === "none" ? "Nothing loose right now."
+    : hasLists ? (state.listId === "all" ? "Your page is clear." : "Nothing on this list yet.") : "Start with a task.";
+  const copy = state.listId === "none" ? "Every task is filed somewhere."
+    : hasLists ? "Add a task, with or without a time window."
+    : "Add your first task, with or without a time window. Lists are optional, so you can file it later.";
+  return `<div class="empty-state"><div class="empty-illustration">✧</div><h3>${heading}</h3><p>${copy}</p><button class="button button-primary" id="empty-add-task">＋ Create a task</button>${hasLists ? "" : '<button class="button button-subtle" id="empty-add-list">Create a list</button>'}</div>`;
 }
 function renderTasks() {
   const all = filteredTasks();
@@ -204,15 +217,15 @@ function renderTasks() {
   const completeCount = counts.completed;
   const selectedGroup = state.group;
   const shown = selectedGroup === "all" ? ["due", "anytime", "upcoming", "missed", "completed"].filter(key => groups[key].length) : [selectedGroup];
-  const title = state.listId === "all" ? "Your tasks, in good time." : `${safeText(listName(state.listId))}, in good time.`;
+  const title = state.listId === "all" ? "Your tasks, in good time." : state.listId === "none" ? "Loose ends, in good time." : `${safeText(listName(state.listId))}, in good time.`;
   const greeting = new Date().getHours() < 12 ? "Good morning" : new Date().getHours() < 18 ? "Good afternoon" : "Good evening";
   const focusCopy = counts.due ? `${counts.due} task${counts.due === 1 ? " is" : "s are"} in your window. Pick one and begin.` : counts.upcoming ? "Your next task is on the horizon. You have a little room to breathe." : counts.anytime ? `${counts.anytime} task${counts.anytime === 1 ? " is" : "s are"} ready whenever you are.` : "A clear page. Choose what matters next.";
   refs.view.innerHTML = `
     <div class="page-heading"><div><p class="eyebrow">${greeting.toUpperCase()}, ${safeText(initialName().toUpperCase())}</p><h1>${title}</h1><p class="page-subtitle">Small, steady progress adds up. Take the next right step.</p></div><button id="new-task-button" class="button button-primary">＋ New task <span>→</span></button></div>
     <div class="overview-grid"><section class="focus-card"><div class="focus-copy"><p class="eyebrow">A MOMENT FOR YOU</p><h2>${counts.due ? "Start where you are." : "Make today your own."}</h2><p>${focusCopy}</p></div><div class="focus-illustration" aria-hidden="true"><div class="focus-ring"></div><div class="focus-center">✦</div></div></section><section class="stat-card"><div class="stat-top"><span>Open commitments</span><span class="stat-icon">◷</span></div><div class="stat-value">${activeCount}</div><div class="stat-foot"><strong>${completeCount} complete</strong> · You’re building momentum</div></section></div>
     <div class="group-tabs" role="tablist" aria-label="Filter tasks">${groupTab("All", "all", all.length, selectedGroup === "all")}${GROUPS.map(key => groupTab(groupLabels[key], key, counts[key], selectedGroup === key)).join("")}</div>
-    <div class="tasks-toolbar"><h2>${selectedGroup === "all" ? "Your rhythm" : groupLabels[selectedGroup]}</h2><div class="toolbar-filter"><span>Showing</span><select id="task-list-filter" class="list-select" aria-label="Filter by list"><option value="all">All lists</option>${state.lists.map(list => `<option value="${safeText(list.id)}" ${state.listId === list.id ? "selected" : ""}>${safeText(list.name)}</option>`).join("")}</select></div></div>
-    ${!all.length ? `<div class="empty-state"><div class="empty-illustration">✧</div><h3>${state.lists.length === 0 ? "Start with a list." : state.listId === "all" ? "Your page is clear." : "Nothing on this list yet."}</h3><p>${state.lists.length === 0 ? "Make a list that fits your life. You can create up to 25." : "Add a task, with or without a time window."}</p><button class="button button-primary" id="${state.lists.length === 0 ? "empty-add-list" : "empty-add-task"}">＋ ${state.lists.length === 0 ? "Create your first list" : "Create a task"}</button></div>` : shown.map(key => `<section class="group-section" data-group="${key}"><h3 class="group-section-title"><span class="group-pill"></span>${groupLabels[key]}<span style="font-weight:500;color:#9aa39b;letter-spacing:0">${groups[key].length}</span></h3><div class="task-stack">${groups[key].map(taskCard).join("")}</div></section>`).join("")}
+    <div class="tasks-toolbar"><h2>${selectedGroup === "all" ? "Your rhythm" : groupLabels[selectedGroup]}</h2><div class="toolbar-filter"><span>Showing</span><select id="task-list-filter" class="list-select" aria-label="Filter by list"><option value="all">All lists</option>${state.tasks.some(task => !task.listId) ? `<option value="none" ${state.listId === "none" ? "selected" : ""}>No list</option>` : ""}${state.lists.map(list => `<option value="${safeText(list.id)}" ${state.listId === list.id ? "selected" : ""}>${safeText(list.name)}</option>`).join("")}</select></div></div>
+    ${!all.length ? emptyTaskState() : shown.map(key => `<section class="group-section" data-group="${key}"><h3 class="group-section-title"><span class="group-pill"></span>${groupLabels[key]}<span style="font-weight:500;color:#9aa39b;letter-spacing:0">${groups[key].length}</span></h3><div class="task-stack">${groups[key].map(taskCard).join("")}</div></section>`).join("")}
     ${all.length && selectedGroup !== "all" && groups[selectedGroup].length === 0 ? `<div class="empty-state"><div class="empty-illustration">✧</div><h3>Nothing in ${groupLabels[selectedGroup].toLowerCase()}.</h3><p>${safeText(groupDescriptions[selectedGroup])}</p>${selectedGroup === "upcoming" || selectedGroup === "due" || selectedGroup === "anytime" ? '<button class="button button-primary" id="empty-add-task">＋ Create a task</button>' : ""}</div>` : ""}`;
 }
 function renderAnalytics() {
@@ -230,12 +243,11 @@ function renderProfile() {
   refs.view.innerHTML = `<div class="page-heading"><div><p class="eyebrow">YOUR CORNER OF DAYMARK</p><h1>Profile & preferences.</h1><p class="page-subtitle">A few details about the person behind the plans.</p></div></div><div class="profile-layout"><section class="profile-card"><div class="profile-identity"><div class="profile-avatar">${safeText(initials())}</div><div><h2>${safeText(state.user?.displayName || email.split("@")[0])}</h2><p>${safeText(email)}</p></div></div><div class="profile-details"><div><span class="detail-label">Sign-in method</span><span class="detail-value">${safeText(provider)}</span></div><div><span class="detail-label">Email status</span><span class="verified-badge">${verified ? "✓ Verified" : "! Not verified"}</span></div><div><span class="detail-label">Timezone</span><span class="detail-value">${safeText(Intl.DateTimeFormat().resolvedOptions().timeZone || "Local time")}</span></div><div><span class="detail-label">Workspace</span><span class="detail-value">${state.mode === "demo" ? "Demo · this browser" : "Private to your account"}</span></div></div><section class="preference-row"><div><strong>Appearance</strong><p>Choose Light, Dark, or follow your device setting.</p></div><label class="visually-hidden" for="theme-preference">Appearance</label><select id="theme-preference" class="input theme-select"><option value="system" ${themePreference === "system" ? "selected" : ""}>System</option><option value="light" ${themePreference === "light" ? "selected" : ""}>Light mode</option><option value="dark" ${themePreference === "dark" ? "selected" : ""}>Dark mode</option></select></section><div class="profile-actions">${state.mode === "live" && provider.toLowerCase().includes("password") ? '<button id="profile-reset-password" class="button button-subtle">Send password reset</button>' : ""}<button id="profile-signout" class="button button-subtle">${state.mode === "demo" ? "Exit demo" : "Sign out"}</button></div></section><aside class="profile-aside"><p class="eyebrow" style="color:#a5bd9d">YOUR NOTES STAY YOURS</p><h3>A private place to think.</h3><p>Task notes are available after you start a task. They’re saved with that task and scoped to your account.</p><button class="button" data-view="tasks">Back to my tasks <span>→</span></button></aside></div>`;
 }
 function openTaskDialog(task = null) {
-  if (!state.lists.length) { openListDialog(); toast("Create a list first", "error", "Every task belongs to a list."); return; }
   state.editingTaskId = task?.id || null;
   $("#task-dialog-title").textContent = task ? "Edit your task" : "Create a task";
   $("#task-save").innerHTML = task ? 'Save changes <span>→</span>' : 'Save task <span>→</span>';
   $("#task-title").value = task?.title || "";
-  $("#task-list").innerHTML = state.lists.map(list => `<option value="${safeText(list.id)}" ${task?.listId === list.id ? "selected" : ""}>${safeText(list.name)}</option>`).join("");
+  $("#task-list").innerHTML = `<option value="" ${task && task.listId ? "" : "selected"}>No list</option>` + state.lists.map(list => `<option value="${safeText(list.id)}" ${task?.listId === list.id ? "selected" : ""}>${safeText(list.name)}</option>`).join("");
   const now = new Date();
   const start = task?.scheduledStart ? new Date(task.scheduledStart) : new Date(now.getTime() + 15 * 60000);
   const end = task?.scheduledEnd ? new Date(task.scheduledEnd) : new Date(start.getTime() + 45 * 60000);
@@ -263,7 +275,7 @@ function openListDialog(list = null) {
 }
 async function createTask(form) {
   const title = $("#task-title").value.trim();
-  const listId = $("#task-list").value;
+  const listId = $("#task-list").value || null;
   const hasSchedule = $("#schedule-enabled").checked;
   const start = hasSchedule ? localInputToIso($("#task-start").value) : null;
   const end = hasSchedule ? localInputToIso($("#task-end").value) : null;
