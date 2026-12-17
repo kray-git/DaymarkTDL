@@ -4,7 +4,7 @@ from flask import Blueprint, g, jsonify, request
 from google.cloud.firestore_v1 import SERVER_TIMESTAMP
 from ..auth import require_user
 from ..firebase_admin import admin_status, get_db
-from ..services.tasks_service import classify_task, parse_datetime, serialize_task, validate_task_payload
+from ..services.tasks_service import classify_task, normalize_list_id, parse_datetime, serialize_task, validate_task_payload
 
 api = Blueprint("api", __name__)
 MAX_TASKS = 500
@@ -127,11 +127,12 @@ def create_task():
     if error:
         return jsonify({"error": error}), 400
     user = user_ref()
-    if not user.collection("lists").document(data["listId"]).get().exists:
+    list_id = normalize_list_id(data.get("listId"))
+    if list_id and not user.collection("lists").document(list_id).get().exists:
         return jsonify({"error": "That list does not belong to your workspace."}), 400
     now = datetime.now(timezone.utc)
     start, end = timestamp_from(data, "scheduledStart"), timestamp_from(data, "scheduledEnd")
-    task = {"listId": data["listId"], "title": data["title"].strip(), "scheduledStart": start, "scheduledEnd": end,
+    task = {"listId": list_id, "title": data["title"].strip(), "scheduledStart": start, "scheduledEnd": end,
             "timezone": data.get("timezone") or "UTC", "startedAt": None, "noteText": "", "completedAt": None,
             "completionMode": None, "createdAt": now, "updatedAt": now}
     ref = user.collection("tasks").document()
@@ -151,8 +152,11 @@ def update_task(task_id):
     if not snapshot.exists:
         return jsonify({"error": "Task not found."}), 404
     current = snapshot.to_dict() or {}
-    if "listId" in data and not list_ref(data["listId"]).get().exists:
-        return jsonify({"error": "That list does not belong to your workspace."}), 400
+    if "listId" in data:
+        data = dict(data)
+        data["listId"] = normalize_list_id(data.get("listId"))
+        if data["listId"] and not list_ref(data["listId"]).get().exists:
+            return jsonify({"error": "That list does not belong to your workspace."}), 400
     merged = dict(current)
     merged.update(data)
     if "scheduledStart" in data:
